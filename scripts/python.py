@@ -4,7 +4,6 @@ import subprocess
 import os
 import sys
 
-sys.path.insert(0, '/usr/local/munki')
 sys.path.insert(0, '/usr/local/munkireport')
 
 from munkilib import FoundationPlist
@@ -28,12 +27,46 @@ PATHS = [
     "/Library/AutoPkg/Python3/Python.framework/Versions/Current/bin/python3",
 ]
 
+
+def developer_dir_has_clang():
+    """True only if the selected developer dir already has clang.
+
+    Do not call xcrun, xcodebuild, or /usr/bin/clang — those shims can show
+    the Command Line Tools install popup. xcode-select -p does not.
+    /usr/bin/python3 is also a shim; skip it unless this returns True.
+    """
+    try:
+        proc = subprocess.run(
+            ['/usr/bin/xcode-select', '-p'],
+            capture_output=True, text=True, timeout=5
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if proc.returncode != 0:
+        return False
+    dev = (proc.stdout or '').strip()
+    if not dev or not os.path.isdir(dev):
+        return False
+    for clang in (
+        os.path.join(dev, 'usr', 'bin', 'clang'),
+        os.path.join(dev, 'Toolchains', 'XcodeDefault.xctoolchain', 'usr', 'bin', 'clang'),
+    ):
+        if os.path.isfile(clang) and os.access(clang, os.X_OK):
+            return True
+    return False
+
+
 results = []
 
 for name, path in zip(NAMES, PATHS):
 
     if not os.access(path, os.X_OK):
         continue  # skip non-existent or non-executable paths
+
+    # /usr/bin/python3 is an Apple shim; running it without a real compiler
+    # pops the "install command line developer tools" dialog.
+    if path == "/usr/bin/python3" and not developer_dir_has_clang():
+        continue
 
     entry = {
         "label": name,

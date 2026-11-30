@@ -78,39 +78,52 @@ class Python_controller extends Module_controller
 }
 
 
-public function get_data($serial_number = '')
-{
-    $python = new Python_model();
+    public function get_data($serial_number = '')
+    {
+        $serial_number = preg_replace("/[^A-Za-z0-9_\-]+/", '', $serial_number);
 
-    // Minimal SQL — get all Python rows for this machine
-    $sql = "SELECT * FROM python WHERE serial_number = '".$serial_number."'";
+        if ($serial_number === '') {
+            jsonView([]);
+            return;
+        }
 
-    $out = [];
-    foreach ($python->query($sql) as $obj) {
-        $out[] = [
-            'label' => $obj->label,
-            'path' => $obj->path,
-            'version' => $obj->version,
-            'notes' => $obj->notes
-        ];
+        $python = new Python_model();
+        $sql = 'SELECT * FROM python WHERE serial_number = ?';
+
+        $out = [];
+        foreach ($python->query($sql, [$serial_number]) as $obj) {
+            $out[] = [
+                'label' => $obj->label,
+                'path' => $obj->path,
+                'version' => $obj->version,
+                'notes' => $obj->notes
+            ];
+        }
+
+        jsonView($out);
     }
 
-    jsonView($out);
-}
+    public function get_count($serial_number = '')
+    {
+        $serial_number = preg_replace("/[^A-Za-z0-9_\-]+/", '', $serial_number);
 
-public function get_count($serial_number = '')
-{
-    $python = new Python_model();
+        if ($serial_number === '') {
+            jsonView(['numberofissues' => 0]);
+            return;
+        }
 
-    $sql = "SELECT COUNT(*) AS count FROM python WHERE serial_number = '".$serial_number."'";
+        // Not in Module.php serialScopedActions: displays_info also has get_count($type).
+        require_authorized_serial($serial_number);
 
-    $out = 0;
-    foreach ($python->query($sql) as $obj) {
-        $out = (int) $obj->count;
+        $python = new Python_model();
+        $sql = 'SELECT COUNT(*) AS count FROM python WHERE serial_number = ?';
+
+        $out = 0;
+        foreach ($python->query($sql, [$serial_number]) as $obj) {
+            $out = (int) $obj->count;
+        }
+
+        jsonView(['numberofissues' => $out]);
     }
-
-    // Return as a JSON object with numberofissues
-    jsonView(['numberofissues' => $out]);
-}
 
 } // END class Python_controller

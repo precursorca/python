@@ -19,6 +19,13 @@ Reports on various installations of python including:
 
 Also shows the version of python and where it is located in the file system.
 
+## Table Schema
+
+* label - VARCHAR(255) - Python install label (e.g. Xcode, Homebrew, Munki, MunkiReport, AutoPkgr)
+* path - VARCHAR(255) - Path to the Python binary
+* version - VARCHAR(255) - Reported Python version
+* notes - TEXT - Extra notes about the install
+
 ## Notes
 
 
